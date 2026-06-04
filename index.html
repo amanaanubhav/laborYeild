@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Production Labor Cost Analyzer</title>
+    <style>
+        body {
+            font-family: Georgia, 'Times New Roman', Times, serif;
+            background-color: #e9e9e9;
+            color: #222;
+            line-height: 1.5;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            width: 85%;
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border: 2px solid #888;
+            padding: 30px;
+            box-shadow: 4px 4px 0px #aaa;
+        }
+        h1, h2, h3 {
+            color: #000080;
+            border-bottom: 1px dashed #ccc;
+            padding-bottom: 5px;
+        }
+        form {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border: 1px solid #ccc;
+            margin-bottom: 20px;
+        }
+        input[type="file"] {
+            margin-bottom: 10px;
+        }
+        button {
+            padding: 5px 15px;
+            font-family: inherit;
+            font-weight: bold;
+        }
+        fieldset {
+            background-color: #ffffee;
+            border: 1px solid #c9c9c9;
+            margin-bottom: 30px;
+        }
+        legend {
+            font-weight: bold;
+            background-color: #fff;
+            border: 1px solid #ccc;
+            padding: 2px 5px;
+        }
+        .explanation {
+            font-size: 0.95em;
+        }
+        .explanation ul {
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Production Cost Analyzer</h1>
+    <p>Hi everyone! Welcome to my project for calculating labor cost. Just upload your Excel (.xlsx) file containing the process data and lot quantites, and it will compute everything automaticly.</p>
+
+    <form onsubmit="event.preventDefault(); uploadFile();">
+        <label for="excelFile"><strong>Select your Excel file:</strong></label><br><br>
+        <input type="file" id="excelFile" accept=".xlsx, .xls">
+        <br><br>
+        <button type="submit">Analyze Costs</button>
+    </form>
+
+    <fieldset id="resultsFieldset" style="display: none;">
+        <legend>Results</legend>
+        <div id="results"></div>
+    </fieldset>
+
+    <div class="explanation">
+        <h2>How The Math Works (The Logic)</h2>
+        <p>So, to calculate the exact cost per process, I used the provided master data. Here is a breakdown of how I did the maths, using Process A as an example:</p>
+        <ul>
+            <li>First, I need the hourly wage. The master data says Male Workers get ₹800 per 8 hours and Females get ₹700 per 8 hours. So, 800/8 = ₹100 per hour for males, and 700/8 = ₹87.5 per hour for females.</li>
+            <li>For Process A, we need 5 males and 3 females. So the cost for one hour of work is (5 * 100) + (3 * 87.5) = ₹762.5 per hour.</li>
+            <li>Process A takes exactly 30 minutes (which is 0.5 hours). Therefore, the labor cost to complete just ONE lot is 762.5 * 0.5 = <strong>₹381.25</strong>.</li>
+            <li>The input quantity for Process A is 600 kg, and the yield is 98%. This means the actual usable output is 600 * 0.98 = <strong>588 kg</strong>.</li>
+            <li>Finally, the cost per kg for Process A is 381.25 divided by 588, which equals <strong>₹0.648 per kg</strong>!</li>
+        </ul>
+        <p>When you upload the excel sheet, my python backend reads the "Lot Quantity" for each process. It multiplys the cost per lot and the output per lot by the number of lots to get the total cost and total output for the whole batch. Then it sums it all up across all processes and divides total cost by total output to generate the final Overall Labor Cost per kg.</p>
+
+        <h2>Tech Stack I Used & My Implementation Details</h2>
+        <p>For this assignment, I decided to build my solution using a decoupled architecture. This means I separated the "frontend" (what you see on this page) from the "backend" (the engine doing the math). Even though I could have put it all in one script, separating them makes the application much more scalable and easier to maintain. Here is a detailed breakdown of the exact technologies I used and why I chose them:</p>
+
+        <ul>
+            <li><strong>FastAPI (Backend Framework):</strong> 
+            <br><em>Why I used it:</em> I needed a Python backend to handle the complex math and logic required by the assignment. While Flask is a popular choice, I specifically chose FastAPI because it is modern, incredibly fast, and automatically handles data validation. 
+            <br><em>How it's implemented:</em> In my `main.py` file, I initialized a FastAPI application. I created a single POST endpoint called `/analyze-costs`. This endpoint listens for incoming files. When you click the upload button, FastAPI receives the Excel file and passes it to the math logic. It then formats the final calculated labor costs into a clean JSON response and sends it back to the browser.
+            </li>
+            <br>
+            <li><strong>Uvicorn (ASGI Web Server):</strong> 
+            <br><em>Why I used it:</em> FastAPI itself is just a framework; it needs a server to actually listen to web traffic. Uvicorn is an ultra-fast ASGI (Asynchronous Server Gateway Interface) server designed specifically for modern asynchronous Python apps. 
+            <br><em>How it's implemented:</em> When I run my project from the command line, I execute `uvicorn main:app --reload`. This tells Uvicorn to start up, load my FastAPI application (`app` inside `main.py`), and continuously listen on `localhost:8000` for your file uploads. The `--reload` flag is just a handy tool I used during development so the server restarts automaticly when I save my code.
+            </li>
+            <br>
+            <li><strong>Pandas (Data Processing):</strong> 
+            <br><em>Why I used it:</em> The assignment required reading production data from an Excel (.xlsx) file. Parsing Excel files manually is extremely difficult, so I brought in the `pandas` library, which is the industry standard for data manipulation in Python.
+            <br><em>How it's implemented:</em> Instead of doing the traditional (and slower) method of saving the uploaded Excel file to my hard drive and then opening it, I used a more advanced approach. I used Python's `io.BytesIO` module to read the uploaded file as a raw byte stream straight from memory. Pandas then reads this memory stream directly into a "DataFrame" (a table structure). From there, my code simply iterates through the rows, extracts the "Lot Quantity", matches the "Process" name to my hardcoded Master Data, and calculates the total costs.
+            </li>
+            <br>
+            <li><strong>Vanilla HTML, CSS & JavaScript (Frontend):</strong> 
+            <br><em>Why I used it:</em> The assignment requested an HTML application. While I could have used a heavy frontend framework like React or Angular, I wanted to keep the UI lightweight, reliable, and perfectly aligned with the "old style / minimalist" aesthetic. 
+            <br><em>How it's implemented:</em> This entire page is just one `index.html` file! I used standard HTML forms to create the file uploader. I added some simple, old-school CSS directly in the &lt;style&gt; tag to keep it centered and readable with a slight retro vibe. For the functionality, I wrote a standard asynchronous JavaScript function. When you submit the form, Javascript prevents the page from reloading, takes the file, and uses the modern `fetch()` API to send it to my FastAPI server. Once the server responds with the JSON data, my Javascript loops through the results and injects the text directly into the DOM (the results box above).
+            </li>
+        </ul>
+        <p>Overall, this architecture perfectly satisfies the functional requirements of the assignment. It securely applies the predefined master data (labor wages and standards), accurately extracts the lot quantities from your Excel sheet, dynamically computes the costs per kg, and neatly displays everything without any page reloads.</p>
+
+        <h2>Other Approaches I Considered</h2>
+        <p>Before writing the code, I thought about a few different ways to build this project:</p>
+
+        <h3>Approach 1: The Minimalist Python Web Server (Flask/Jinja)</h3>
+        <p>This is the most literal interpretation of the assignment, keeping everything within a single framework.</p>
+        <ul>
+            <li><strong>How it works:</strong> You build a Flask application. The HTML is served via Jinja2 templates directly from the Python backend. The user uploads the Excel file, the server saves it temporarily, parses it using the pandas library, runs the math, and renders a new HTML page with the results.</li>
+            <li><strong>Pros:</strong> Very quick to set up. Requires minimal boilerplate.</li>
+            <li><strong>Cons:</strong> Tightly couples the frontend and backend, which isn't ideal for scalability.</li>
+        </ul>
+
+        <h3>Approach 2: Modern Decoupled Architecture (FastAPI + Next.js)</h3>
+        <p>Instead of mixing HTML rendering into Python, you separate concerns. This approach results in a much more professional application.</p>
+        <ul>
+            <li><strong>How it works:</strong> Backend: You write a Python FastAPI service with a single endpoint (/analyze). It accepts a multipart file upload, uses pandas to read the Excel buffer straight from memory (no saving to disk), computes the yields and costs, and returns a clean JSON response. Frontend: You build a React/Next.js interface. It handles the file selection, sends an API request to FastAPI, and then beautifully maps the JSON response onto a sleek, metallic, cyber-glass UI dashboard.</li>
+            <li><strong>Pros:</strong> Lightning fast, highly scalable, and allows you to build a highly interactive user experience.</li>
+        </ul>
+
+        <h3>Approach 3: The Data Pipeline Approach (Streamlit)</h3>
+        <p>If the goal is to build an internal tool purely for data analysis without worrying about complex frontend routing or DOM manipulation, Streamlit is a fantastic Python-native option.</p>
+        <ul>
+            <li><strong>How it works:</strong> Streamlit allows you to write standard Python code that automatically generates an interactive HTML/JS frontend. You would write a single Python script that provides a file uploader widget, reads the Excel sheet with pandas, applies the master data wages, and immediately plots the resulting Process A, B, and C costs onto data tables or charts.</li>
+            <li><strong>Pros:</strong> Fastest time-to-deployment for data tools. No HTML/CSS/JS knowledge required; everything is written in Python.</li>
+            <li><strong>Cons:</strong> Less customizable UI aesthetics.</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+    async function uploadFile() {
+        const fileInput = document.getElementById('excelFile');
+        const resultsDiv = document.getElementById('results');
+        const resultsFieldset = document.getElementById('resultsFieldset');
+        
+        if (fileInput.files.length === 0) {
+            alert("Oops! Please select an Excel file first.");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("file", fileInput.files[0]);
+
+        try {
+            // firing this over to my python backend so it can do the heavy lifting
+            const response = await fetch("http://localhost:8000/analyze-costs", {
+                method: "POST",
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (result.status === "success") {
+                resultsFieldset.style.display = "block";
+                let htmlContent = `<h3>Cost Output:</h3>`;
+                
+                for (const [key, value] of Object.entries(result.data)) {
+                    if (key !== "Overall Cost") {
+                        htmlContent += `<p><strong>${key}:</strong> ₹${value} / kg</p>`;
+                    }
+                }
+                
+                htmlContent += `<hr>
+                    <p style="font-size: 1.1em; color: darkred;"><strong>Overall Labor Cost (Combined):</strong> ₹${result.data['Overall Cost']} / kg</p>`;
+                
+                resultsDiv.innerHTML = htmlContent;
+            } else {
+                alert("Error from server: " + result.message);
+            }
+        } catch (error) {
+            console.error("Error uploading file:", error);
+            alert("Failed to analyze data. Please make sure the python uvicorn backend is running!");
+        }
+    }
+</script>
+
+</body>
+</html>
