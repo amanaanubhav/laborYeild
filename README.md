@@ -1,39 +1,54 @@
 # Production Labor Cost Analyzer
 
-Hey! This is my project for the labor cost analyzer assignment. It uses a Python backend (FastAPI + Pandas) to process Excel files and a simple HTML/JS frontend to show the results.
+Hey! This is my project for the labor cost analyzer assignment. I built the backend in Python using FastAPI and pandas to do all the heavy lifting with the Excel files, and just kept the frontend super simple with plain HTML/JS. 
 
-## How to run this on your machine
+Because I didn't upload the bulky `venv` folder to GitHub (to keep the repo clean), you'll need to set it up quickly on your end before running it. Here is a step-by-step guide on how to do that!
 
-Just follow these steps to get the server up and running so you can use the web interface.
+## How to get this running locally
 
-### Step 1: Open your terminal
-Open up a command prompt or PowerShell and navigate to the folder where this project is located:
+Just follow these steps in your terminal (Command Prompt, PowerShell, or whatever you use):
+
+### 1. Go to the project folder
+First, make sure you're actually in the directory where you saved these files:
 ```cmd
-cd c:\code\laborYeild
+cd path\to\laborYeild
 ```
+*(obviously, replace `path\to\laborYeild` with the actual path on your computer)*
 
-### Step 2: Activate the Virtual Environment
-I already set up a python virtual environment for this project so the dependencies don't mess with your main python install. Activate it by running:
+### 2. Create the Virtual Environment
+We need a virtual environment so we don't mess up your main Python installation with my project's dependencies. Run this:
+```cmd
+python -m venv venv
+```
+*(Give it a few seconds, it will create a folder called `venv`)*
+
+### 3. Activate the Environment
+Now we have to turn it on. 
+If you are on Windows:
 ```cmd
 .\venv\Scripts\activate
 ```
-*(You should see `(venv)` appear at the start of your command line prompt)*
+*(If you are on Mac/Linux, run `source venv/bin/activate` instead)*
 
-### Step 3: Run the Python Server
-Now, start the backend server using uvicorn:
+You'll know it worked if you see `(venv)` pop up at the beginning of your terminal line.
+
+### 4. Install the Required Modules
+Now we need to grab the packages I used (like fastapi, uvicorn, and pandas). Just run:
+```cmd
+pip install -r requirements.txt
+```
+
+### 5. Start the Server
+Okay, the setup is done! Let's boot up the Python backend server:
 ```cmd
 uvicorn main:app --reload
 ```
-Leave this terminal window open! The server needs to be running for the website to do the math.
+Leave this terminal window open. The server needs to stay running in the background so the math actually works when you upload a file.
 
-### Step 4: Open the Website
-Now just double-click the `index.html` file in this folder to open it in your web browser (like Chrome or Edge). 
+### 6. Open the App!
+Finally, just find the `index.html` file in your file explorer and double-click it. It will open right in your web browser (Chrome, Edge, whatever you use). 
 
-### Step 5: Upload your data
-1. Click the "Choose File" button on the website.
-2. Select an Excel (`.xlsx`) file. Your file should have a column for the process (like "Process A") and a column for the number of lots (like "Lot Quantity" or "Qty").
-3. Click "Analyze Costs".
-4. The results will pop up right below it!
+From there, just click "Choose File", grab your Excel sheet with the lot quantities, and hit Analyze.
 
-## Note on the Math
-All the math logic and the tech stack details are explained directly on the `index.html` page, so definitely scroll down and read that part if you want to know exactly how I implemented the assignment requirements.
+## One last thing about the math...
+If you want to know exactly how I calculated the labor yields and why I picked this tech stack, I wrote all of that out directly on the `index.html` page itself. Just scroll down once you open the site!
