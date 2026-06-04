@@ -41,6 +41,10 @@ MASTER_DATA = {
     }
 }
 
+@app.get("/")
+async def serve_home():
+    return FileResponse("index.html")
+
 def calculate_process_metrics(process_name, lot_qty):
     standards = MASTER_DATA.get(process_name)
     

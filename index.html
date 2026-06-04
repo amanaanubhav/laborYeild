@@ -160,7 +160,7 @@
 
         try {
             // firing this over to my python backend so it can do the heavy lifting
-            const response = await fetch("http://localhost:8000/analyze-costs", {
+            const response = await fetch("/analyze-costs", {
                 method: "POST",
                 body: formData
             });
